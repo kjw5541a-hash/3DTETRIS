@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>3D Perspective Tetris - Smooth Rotation</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-color: #1e293b;
+            --accent-color: #38bdf8;
+            --accent-rotate: #a855f7;
+            --text-color: #f8fafc;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        #game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            padding: 10px;
+        }
+
+        header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 15px;
+            background: var(--panel-color);
+            border-radius: 12px;
+            margin-bottom: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .score-board {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        #score-val {
+            color: var(--accent-color);
+        }
+
+        .level-board {
+            font-size: 0.8rem;
+            opacity: 0.8;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+
+        #game-canvas {
+            background: #020617;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 0 15px rgba(56, 189, 248, 0.2);
+            width: 100%;
+            aspect-ratio: 1;
+            max-width: 420px;
+            border: 2px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* 시작화면 오버레이 */
+        #start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.98);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 16px;
+            z-index: 25;
+            padding: 20px;
+            border: 2px solid rgba(56, 189, 248, 0.15);
+        }
+
+        .logo {
+            font-size: 2.8rem;
+            font-weight: 900;
+            letter-spacing: 5px;
+            color: #fff;
+            text-shadow: 0 0 10px var(--accent-color), 0 0 30px var(--accent-rotate);
+            margin-bottom: 10px;
+            animation: pulse-glow 2s infinite alternate;
+        }
+
+        @keyframes pulse-glow {
+            0% { transform: scale(0.97); }
+            100% { transform: scale(1.03); }
+        }
+
+        .config-panel {
+            width: 100%;
+            max-width: 280px;
+            background: rgba(30, 41, 59, 0.7);
+            border-radius: 12px;
+            padding: 15px;
+            border: 1px solid rgba(255,255,255,0.05);
+            margin-bottom: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .config-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .config-row label {
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: #94a3b8;
+        }
+
+        .config-select {
+            background: #0f172a;
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .config-select:focus {
+            border-color: var(--accent-color);
+        }
+
+        .difficulty-options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+            max-width: 250px;
+        }
+
+        .btn-diff {
+            padding: 14px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            border: none;
+            color: #fff;
+            transition: all 0.15s ease;
+        }
+
+        .btn-beginner {
+            background: linear-gradient(135deg, #10b981, #059669);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+        }
+        .btn-beginner:active { transform: scale(0.96); }
+
+        .btn-normal {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);
+        }
+        .btn-normal:active { transform: scale(0.96); }
+
+        /* 게임오버 오버레이 */
+        #game-over-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.95);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 16px;
+            z-index: 20;
+        }
+
+        #game-over-overlay h2 {
+            font-size: 2.2rem;
+            color: #ef4444;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+        }
+
+        .btn-restart {
+            background: var(--panel-color);
+            color: var(--text-color);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 10px 25px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* 듀얼 패드 조이스틱 컨트롤러 */
+        #controls-container {
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            padding: 0 10px;
+        }
+
+        .joystick-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .joystick-label {
+            font-size: 0.75rem;
+            font-weight: bold;
+            opacity: 0.8;
+            letter-spacing: 1px;
+        }
+
+        .joystick-area {
+            position: relative;
+            width: 110px;
+            height: 110px;
+            background: rgba(30, 41, 59, 0.85);
+            border-radius: 50%;
+            touch-action: none;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.6);
+        }
+
+        #joystick-left { border: 2px solid var(--accent-color); }
+        #joystick-right { border: 2px solid var(--accent-rotate); }
+
+        .joystick-knob {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: transform 0.05s ease-out;
+            cursor: pointer;
+        }
+
+        #knob-left {
+            background: var(--accent-color);
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+        }
+
+        #knob-right {
+            background: var(--accent-rotate);
+            box-shadow: 0 0 10px rgba(168, 85, 247, 0.6);
+        }
+
+        .joystick-cross {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        .joystick-cross::before, .joystick-cross::after {
+            content: '';
+            position: absolute;
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .joystick-cross::before { top: 50%; left: 10%; width: 80%; height: 1px; }
+        .joystick-cross::after { left: 50%; top: 10%; height: 80%; width: 1px; }
+
+        .center-control {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .btn-drop {
+            background: #0284c7;
+            color: var(--text-color);
+            border: 1px solid #38bdf8;
+            padding: 16px 14px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            cursor: pointer;
+            width: 110px;
+            touch-action: manipulation;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            transition: transform 0.05s;
+        }
+
+        .btn-drop:active {
+            background: #0369a1;
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <header>
+        <div class="score-board">SCORE: <span id="score-val">0</span></div>
+        <div class="level-board" id="level-display" style="display: none;">LV: <span id="level-val">1</span> | <span id="difficulty-val">일반</span></div>
+        <div style="font-size: 0.75rem; opacity: 0.6; text-align: right;">
+            방향키: 이동 | Space: 드롭<br>
+            Z/X: 좌우회전 | A/S: 상하회전
+        </div>
+    </header>
+
+    <div style="position: relative; width: 100%;">
+        <canvas id="game-canvas" width="600" height="600"></canvas>
+        
+        <!-- 시작 화면 오버레이 -->
+        <div id="start-screen">
+            <h1 class="logo">3D TETRIS</h1>
+            
+            <!-- 격자 규격 패널 (5x5, 8칸 기본 세팅) -->
+            <div class="config-panel">
+                <div class="config-row">
+                    <label for="select-grid-size">가로/세로 크기</label>
+                    <select id="select-grid-size" class="config-select">
+                        <option value="3">3 x 3</option>
+                        <option value="4">4 x 4</option>
+                        <option value="5" selected>5 x 5 (기본)</option>
+                    </select>
+                </div>
+                <div class="config-row">
+                    <label for="select-grid-depth">공간 깊이 (Z)</label>
+                    <select id="select-grid-depth" class="config-select">
+                        <option value="8" selected>8 칸 (기본)</option>
+                        <option value="10">10 칸</option>
+                        <option value="12">12 칸</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="difficulty-options">
+                <button class="btn-diff btn-beginner" onclick="selectDifficulty('beginner')">초보 (Beginner)</button>
+                <button class="btn-diff btn-normal" onclick="selectDifficulty('normal')">일반 (Normal)</button>
+            </div>
+        </div>
+
+        <!-- 게임오버 오버레이 -->
+        <div id="game-over-overlay">
+            <h2>GAME OVER</h2>
+            <button class="btn-restart" onclick="goToStartScreen()">시작 화면으로</button>
+        </div>
+    </div>
+
+    <!-- 듀얼 컨트롤러 영역 -->
+    <div id="controls-container">
+        <!-- 좌측: 이동 패드 -->
+        <div class="joystick-wrapper">
+            <span class="joystick-label" style="color: var(--accent-color);">이동 (MOVE)</span>
+            <div class="joystick-area" id="joystick-left">
+                <div class="joystick-cross"></div>
+                <div class="joystick-knob" id="knob-left"></div>
+            </div>
+        </div>
+
+        <!-- 중앙: 하드드롭 -->
+        <div class="center-control">
+            <button class="btn-drop" id="btn-drop">HARD<br>DROP</button>
+        </div>
+
+        <!-- 우측: 3D 회전 패드 -->
+        <div class="joystick-wrapper">
+            <span class="joystick-label" style="color: var(--accent-rotate);">3D 회전 (ROTATE)</span>
+            <div class="joystick-area" id="joystick-right">
+                <div class="joystick-cross"></div>
+                <div class="joystick-knob" id="knob-right"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const scoreVal = document.getElementById('score-val');
+    const levelDisplay = document.getElementById('level-display');
+    const levelVal = document.getElementById('level-val');
+    const difficultyVal = document.getElementById('difficulty-val');
+    const gameOverOverlay = document.getElementById('game-over-overlay');
+    const startScreen = document.getElementById('start-screen');
+
+    // 5x5 및 8칸 기본 고정 연계 처리용 변수 [3]
+    let gridW = 5;
+    let gridH = 5;
+    let gridD = 8;
+    let colors = [];
+
+    // 게임 상태
+    let grid = [];
+    let activeBlock = null;
+    let score = 0;
+    let currentLevel = 1;
+    let difficulty = 'normal';
+    let gameState = 'start';
+    let lastTime = 0;
+    let dropCounter = 0;
+    let dropInterval = 1000;
+
+    const SHAPES = {
+        I: [[-1, 0, 0], [0, 0, 0], [1, 0, 0], [2, 0, 0]],
+        O: [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0]],
+        T: [[-1, 0, 0], [0, 0, 0], [1, 0, 0], [0, 1, 0]],
+        L: [[-1, 0, 0], [0, 0, 0], [1, 0, 0], [1, 1, 0]],
+        J: [[-1, 0, 0], [0, 0, 0], [1, 0, 0], [-1, 1, 0]],
+        S: [[0, 0, 0], [1, 0, 0], [-1, 1, 0], [0, 1, 0]],
+        Z: [[-1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]]
+    };
+
+    // 3D 투영 계수
+    const D_CAM = 3.0;
+    let gridUnit = 88; // 5x5에 맞게 기본값 초기 설정
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+
+    // 동적 색상표 생성기
+    function buildGradientColors(depth) {
+        const arr = [];
+        for (let z = 0; z < depth; z++) {
+            const hue = 310 - (z / (depth - 1 || 1)) * 310;
+            arr.push(`hsla(${hue}, 90%, 55%, 1)`);
+        }
+        return arr;
+    }
+
+    // 셋업 연산 및 크기 보정
+    function recalculateLayout() {
+        gridW = parseInt(document.getElementById('select-grid-size').value);
+        gridH = gridW; 
+        gridD = parseInt(document.getElementById('select-grid-depth').value);
+
+        gridUnit = 440 / gridW; // 항상 알맞은 최적 중심 비율 연산
+        colors = buildGradientColors(gridD);
+    }
+
+    function selectDifficulty(diff) {
+        difficulty = diff;
+        recalculateLayout();
+
+        startScreen.style.display = 'none';
+        levelDisplay.style.display = 'block';
+        difficultyVal.innerText = diff === 'beginner' ? '초보' : '일반';
+        resetGame();
+        gameState = 'playing';
+    }
+
+    function goToStartScreen() {
+        gameOverOverlay.style.display = 'none';
+        levelDisplay.style.display = 'none';
+        startScreen.style.display = 'flex';
+        gameState = 'start';
+    }
+
+    function resetGame() {
+        grid = Array.from({length: gridD}, () => 
+            Array.from({length: gridH}, () => Array(gridW).fill(null))
+        );
+        score = 0;
+        currentLevel = 1;
+        scoreVal.innerText = score;
+        levelVal.innerText = currentLevel;
+        gameOver = false;
+        gameOverOverlay.style.display = 'none';
+        
+        if (difficulty === 'beginner') {
+            dropInterval = 99999999; // 초보 모드: 자동 떨어짐 방지 비활성화 [3]
+        } else {
+            dropInterval = 1000;
+        }
+        
+        spawnBlock();
+    }
+
+    function spawnBlock() {
+        const keys = Object.keys(SHAPES);
+        const randomType = keys[Math.floor(Math.random() * keys.length)];
+        const coords = SHAPES[randomType];
+
+        const spawnX = Math.floor((gridW - 1) / 2);
+        const spawnY = Math.floor((gridH - 1) / 2);
+
+        activeBlock = {
+            baseShape: JSON.parse(JSON.stringify(coords)), // 회전 연산 보간의 원점 데이터셋
+            shape: JSON.parse(JSON.stringify(coords)),     // 정수 기반 충돌 체크 논리형 셋업
+            x: spawnX,
+            y: spawnY,
+            z: 0,
+            type: randomType,
+            
+            // 자연스러운 3D 90도 회전을 구현하기 위한 보간용 삼각 오프셋 변수 [1, 2]
+            visualPitch: 0,
+            visualYaw: 0,
+            targetPitch: 0,
+            targetYaw: 0
+        };
+
+        if (!isValidPosition(activeBlock.x, activeBlock.y, activeBlock.z, activeBlock.shape)) {
+            gameOver = true;
+            gameState = 'gameover';
+            gameOverOverlay.style.display = 'flex';
+        }
+    }
+
+    function isValidPosition(nx, ny, nz, shape) {
+        for (let [dx, dy, dz] of shape) {
+            const gx = nx + dx;
+            const gy = ny + dy;
+            const gz = nz + dz;
+
+            if (gx < 0 || gx >= gridW || gy < 0 || gy >= gridH) return false;
+            if (gz < 0 || gz >= gridD) return false;
+            if (grid[gz][gy][gx] !== null) return false;
+        }
+        return true;
+    }
+
+    function moveBlockZ() {
+        if (gameState !== 'playing') return;
+        if (isValidPosition(activeBlock.x, activeBlock.y, activeBlock.z + 1, activeBlock.shape)) {
+            activeBlock.z++;
+        } else {
+            lockBlock();
+        }
+    }
+
+    function moveBlockXY(dx, dy) {
+        if (gameState !== 'playing') return;
+        if (isValidPosition(activeBlock.x + dx, activeBlock.y + dy, activeBlock.z, activeBlock.shape)) {
+            activeBlock.x += dx;
+            activeBlock.y += dy;
+        }
+    }
+
+    // ----------------- 물리 회전과 보간용 애니메이션 축 연계 ----------------- [1, 2]
+
+    // 3D 삼각 변환 축 회전 연산
+    function rotatePoint3D(x, y, z, pitch, yaw) {
+        // 1. Pitch 회전 (X축 회전) [1, 2]
+        const cosP = Math.cos(pitch);
+        const sinP = Math.sin(pitch);
+        const x1 = x;
+        const y1 = y * cosP - z * sinP;
+        const z1 = y * sinP + z * cosP;
+
+        // 2. Yaw 회전 (Y축 회전) [1, 2]
+        const cosY = Math.cos(yaw);
+        const sinY = Math.sin(yaw);
+        const x2 = x1 * cosY + z1 * sinY;
+        const y2 = y1;
+        const z2 = -x1 * sinY + z1 * cosY;
+
+        return [x2, y2, z2];
+    }
+
+    function rotateY(clockwise) {
+        if (gameState !== 'playing') return;
+        const rotated = activeBlock.shape.map(([dx, dy, dz]) => {
+            return clockwise ? [dz, dy, -dx] : [-dz, dy, dx];
+        });
+        
+        // 정수 물리 공간에서의 안전성 확보 즉시 반영
+        if (isValidPosition(activeBlock.x, activeBlock.y, activeBlock.z, rotated)) {
+            activeBlock.shape = rotated;
+            // 회전 보간각 전진 설정 (라디안 값 누적)
+            if (clockwise) activeBlock.targetYaw += Math.PI / 2;
+            else activeBlock.targetYaw -= Math.PI / 2;
+        }
+    }
+
+    function rotateX(up) {
+        if (gameState !== 'playing') return;
+        const rotated = activeBlock.shape.map(([dx, dy, dz]) => {
+            return up ? [dx, -dz, dy] : [dx, dz, -dy];
+        });
+        
+        if (isValidPosition(activeBlock.x, activeBlock.y, activeBlock.z, rotated)) {
+            activeBlock.shape = rotated;
+            if (up) activeBlock.targetPitch += Math.PI / 2;
+            else activeBlock.targetPitch -= Math.PI / 2;
+        }
+    }
+
+    function hardDrop() {
+        if (gameState !== 'playing') return;
+        let testZ = activeBlock.z;
+        while (isValidPosition(activeBlock.x, activeBlock.y, testZ + 1, activeBlock.shape)) {
+            testZ++;
+        }
+        activeBlock.z = testZ;
+        lockBlock();
+    }
+
+    function lockBlock() {
+        for (let [dx, dy, dz] of activeBlock.shape) {
+            const gx = activeBlock.x + dx;
+            const gy = activeBlock.y + dy;
+            const gz = activeBlock.z + dz;
+            if (gz >= 0 && gz < gridD && gy >= 0 && gy < gridH && gx >= 0 && gx < gridW) {
+                grid[gz][gy][gx] = colors[gz];
+            }
+        }
+        checkLineClears();
+        spawnBlock();
+    }
+
+    function checkLineClears() {
+        let clearedCount = 0;
+
+        for (let z = 0; z < gridD; z++) {
+            let isLayerFull = true;
+            for (let y = 0; y < gridH; y++) {
+                for (let x = 0; x < gridW; x++) {
+                    if (grid[z][y][x] === null) {
+                        isLayerFull = false;
+                        break;
+                    }
+                }
+                if (!isLayerFull) break;
+            }
+
+            if (isLayerFull) {
+                clearedCount++;
+                for (let dz = z; dz > 0; dz--) {
+                    grid[dz] = JSON.parse(JSON.stringify(grid[dz - 1]));
+                }
+                grid[0] = Array.from({length: gridH}, () => Array(gridW).fill(null));
+            }
+        }
+
+        if (clearedCount > 0) {
+            score += clearedCount * 100 * clearedCount;
+            scoreVal.innerText = score;
+
+            if (difficulty === 'normal') {
+                currentLevel = Math.floor(score / 500) + 1;
+                levelVal.innerText = currentLevel;
+                dropInterval = Math.max(150, 1000 - (currentLevel - 1) * 120);
+            }
+        }
+    }
+
+    // ----------------- 3D 원근 투영 렌더러 ----------------- [1, 2]
+
+    function project(wx, wy, wz) {
+        const S = D_CAM / (D_CAM + wz); // 3D 원근 투영 공식 [1, 2]
+        return {
+            x: cx + wx * gridUnit * S,
+            y: cy + wy * gridUnit * S
+        };
+    }
+
+    // 3D 큐브 드로잉 함수 (낙하 중 회색화 및 입체감 정합성 보강)
+    function drawCube(gx, gy, gz, color, isFalling = false) {
+        const halfW = gridW / 2;
+        const halfH = gridH / 2;
+
+        const x0 = gx - halfW;
+        const x1 = gx - halfW + 1;
+        const y0 = gy - halfH;
+        const y1 = gy - halfH + 1;
+        const z0 = gz;
+        const z1 = gz + 0.8;
+
+        const p000 = project(x0, y0, z0);
+        const p100 = project(x1, y0, z0);
+        const p010 = project(x0, y1, z0);
+        const p110 = project(x1, y1, z0);
+
+        const p001 = project(x0, y0, z1);
+        const p101 = project(x1, y0, z1);
+        const p011 = project(x0, y1, z1);
+        const p111 = project(x1, y1, z1);
+
+        function drawFace(pA, pB, pC, pD, baseColor, strokeColor, shadowAlpha) {
+            ctx.beginPath();
+            ctx.moveTo(pA.x, pA.y);
+            ctx.lineTo(pB.x, pB.y);
+            ctx.lineTo(pC.x, pC.y);
+            ctx.lineTo(pD.x, pD.y);
+            ctx.closePath();
+            
+            ctx.fillStyle = baseColor;
+            ctx.fill();
+
+            if (shadowAlpha > 0) {
+                ctx.fillStyle = `rgba(0, 0, 0, ${shadowAlpha})`;
+                ctx.fill();
+            }
+
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = isFalling ? 1.4 : 1.1;
+            ctx.stroke();
+        }
+
+        let baseCol, strokeCol;
+        if (isFalling) {
+            // [수정사항 2] 드롭 전 무조건 반투명한 슬레이트 회색(Gray)으로 완벽 통일
+            // 앞서 투영되던 원본 유색을 완벽 차단하고 오직 하나의 가벼운 모노톤으로만 투사
+            baseCol = 'rgba(140, 145, 155, 0.4)';
+            strokeCol = 'rgba(235, 240, 245, 0.95)'; // 선명한 은백색 테두리
+        } else {
+            baseCol = color;
+            strokeCol = color;
+        }
+
+        // 6면 깊이 정합 그리기 순서 (Painter's Algorithm)
+        drawFace(p001, p101, p111, p011, baseCol.replace('1)', isFalling ? '0.05)' : '0.35)'), strokeCol, isFalling ? 0 : 0.4); // 뒤
+        drawFace(p000, p001, p011, p010, baseCol.replace('1)', isFalling ? '0.04)' : '0.25)'), strokeCol, isFalling ? 0 : 0.15); // 좌
+        drawFace(p100, p101, p111, p110, baseCol.replace('1)', isFalling ? '0.04)' : '0.25)'), strokeCol, isFalling ? 0 : 0.15); // 우
+        drawFace(p000, p100, p101, p001, baseCol.replace('1)', isFalling ? '0.04)' : '0.2)'), strokeCol, isFalling ? 0 : 0.3);   // 상
+        drawFace(p010, p110, p111, p011, baseCol.replace('1)', isFalling ? '0.04)' : '0.2)'), strokeCol, isFalling ? 0 : 0.3);   // 하
+        drawFace(p000, p100, p110, p010, baseCol.replace('1)', isFalling ? '0.12)' : '0.5)'), strokeCol, 0.0);                    // 앞
+    }
+
+    function render() {
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const halfW = gridW / 2;
+        const halfH = gridH / 2;
+
+        // 1. 가이드 터널 그리드 렌더링 (Z=gridD에서 Z=0 방향 순)
+        for (let z = gridD; z >= 0; z--) {
+            const S = D_CAM / (D_CAM + z);
+            const size = gridW * gridUnit * S;
+            const xOffset = cx - size / 2;
+            const yOffset = cy - size / 2;
+
+            const opacity = 0.8 * (1 - z / gridD);
+            ctx.strokeStyle = `rgba(56, 189, 248, ${opacity})`;
+            ctx.lineWidth = z === gridD ? 2.5 : 0.8;
+
+            ctx.strokeRect(xOffset, yOffset, size, size);
+
+            if (z === 0 || z === gridD) {
+                ctx.beginPath();
+                for (let i = 1; i < gridW; i++) {
+                    const linePos = xOffset + (size / gridW) * i;
+                    ctx.moveTo(linePos, yOffset);
+                    ctx.lineTo(linePos, yOffset + size);
+                }
+                for (let i = 1; i < gridH; i++) {
+                    const linePos = yOffset + (size / gridH) * i;
+                    ctx.moveTo(xOffset, linePos);
+                    ctx.lineTo(xOffset + size, linePos);
+                }
+                ctx.stroke();
+            }
+        }
+
+        // 터널 4축 연결 모서리선
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.18)';
+        ctx.lineWidth = 1;
+        const corner0 = project(-halfW, -halfH, 0); const corner0_end = project(-halfW, -halfH, gridD);
+        const corner1 = project(halfW, -halfH, 0);  const corner1_end = project(halfW, -halfH, gridD);
+        const corner2 = project(halfW, halfH, 0);   const corner2_end = project(halfW, halfH, gridD);
+        const corner3 = project(-halfW, halfH, 0);  const corner3_end = project(-halfW, halfH, gridD);
+        ctx.moveTo(corner0.x, corner0.y); ctx.lineTo(corner0_end.x, corner0_end.y);
+        ctx.moveTo(corner1.x, corner1.y); ctx.lineTo(corner1_end.x, corner1_end.y);
+        ctx.moveTo(corner2.x, corner2.y); ctx.lineTo(corner2_end.x, corner2_end.y);
+        ctx.moveTo(corner3.x, corner3.y); ctx.lineTo(corner3_end.x, corner3_end.y);
+        ctx.stroke();
+
+        if (gameState === 'start') return;
+
+        // ----------------- Z-깊이 정렬 화가 렌더링 큐 처리 -----------------
+        const renderQueue = [];
+
+        // 1단계: 정체된 필드 블록 적립
+        for (let z = 0; z < gridD; z++) {
+            for (let y = 0; y < gridH; y++) {
+                for (let x = 0; x < gridW; x++) {
+                    if (grid[z][y][x] !== null) {
+                        renderQueue.push({
+                            x: x,
+                            y: y,
+                            z: z,
+                            sortZ: z + 0.4, // 면적 처리를 위한 중심점 정합성 보존 값
+                            color: grid[z][y][x],
+                            isFalling: false
+                        });
+                    }
+                }
+            }
+        }
+
+        // 2단계: 실시간 3D Lerp 회전이 적용된 공중 블록을 동적 수렴 및 정합
+        if (activeBlock) {
+            // [수정사항 3] 매 프레임 타겟 각도로 미끄러지듯 이동하는 보간율(Lerp) 적용
+            // 타겟 각도와의 격차의 18%씩을 보충 이동하여 '자연스럽게 넘어가는 회전 모션' 연출
+            activeBlock.visualPitch += (activeBlock.targetPitch - activeBlock.visualPitch) * 0.18;
+            activeBlock.visualYaw += (activeBlock.targetYaw - activeBlock.visualYaw) * 0.18;
+
+            for (let [dx, dy, dz] of activeBlock.baseShape) {
+                // 부동 소수점을 보존한 채로 3D 회전 벡터 연산 진행
+                const [rx, ry, rz] = rotatePoint3D(dx, dy, dz, activeBlock.visualPitch, activeBlock.visualYaw);
+                
+                const wx = activeBlock.x + rx;
+                const wy = activeBlock.y + ry;
+                const wz = activeBlock.z + rz;
+
+                renderQueue.push({
+                    x: wx,
+                    y: wy,
+                    z: wz,
+                    sortZ: wz + 0.4, // 소수점 단위의 깊이를 그대로 소팅 값에 부여
+                    color: '',
+                    isFalling: true
+                });
+            }
+        }
+
+        // 3단계: 깊이가 깊은 블록(Z값이 큰 블록)이 먼저 그려지도록 정렬
+        renderQueue.sort((a, b) => b.sortZ - a.sortZ);
+
+        // 4단계: 정렬된 큐 순서대로 최종 드로잉 수행
+        for (let item of renderQueue) {
+            drawCube(item.x, item.y, item.z, item.color, item.isFalling);
+        }
+    }
+
+    function update(time = 0) {
+        const deltaTime = time - lastTime;
+        lastTime = time;
+
+        if (gameState === 'playing' && difficulty === 'normal') {
+            dropCounter += deltaTime;
+            if (dropCounter >= dropInterval) {
+                moveBlockZ();
+                dropCounter = 0;
+            }
+        }
+
+        render();
+        requestAnimationFrame(update);
+    }
+
+    // ----------------- 이벤트 및 컨트롤러 파트 -----------------
+
+    window.addEventListener('keydown', (e) => {
+        if (gameState !== 'playing') return;
+        switch (e.code) {
+            case 'ArrowLeft':  moveBlockXY(-1, 0); break;
+            case 'ArrowRight': moveBlockXY(1, 0); break;
+            case 'ArrowUp':    moveBlockXY(0, -1); break;
+            case 'ArrowDown':  moveBlockXY(0, 1); break;
+            
+            // Yaw 회전 [1, 2]
+            case 'KeyZ': rotateY(false); break;
+            case 'KeyX': rotateY(true);  break;
+            
+            // Pitch 회전 [1, 2]
+            case 'KeyA': rotateX(true);  break;
+            case 'KeyS': rotateX(false); break;
+            
+            case 'Space':
+                e.preventDefault();
+                hardDrop();
+                break;
+        }
+    });
+
+    function initJoystick(joystickId, knobId, isRotation = false) {
+        const joy = document.getElementById(joystickId);
+        const knob = document.getElementById(knobId);
+        
+        let active = false;
+        let startX = 0, startY = 0;
+        
+        let moveTimer = null;
+        let lastMoveDir = { dx: 0, dy: 0 };
+        let hasRotatedThisSwipe = false;
+
+        joy.addEventListener('touchstart', (e) => {
+            const touch = e.touches[0];
+            const rect = joy.getBoundingClientRect();
+            startX = rect.left + rect.width / 2;
+            startY = rect.top + rect.height / 2;
+            active = true;
+            hasRotatedThisSwipe = false;
+            handleTouch(touch);
+        }, { passive: false });
+
+        joy.addEventListener('touchmove', (e) => {
+            if (!active) return;
+            e.preventDefault();
+            handleTouch(e.touches[0]);
+        }, { passive: false });
+
+        window.addEventListener('touchend', () => {
+            if (!active) return;
+            active = false;
+            knob.style.transform = `translate(-50%, -50%)`;
+            
+            if (moveTimer) {
+                clearInterval(moveTimer);
+                moveTimer = null;
+            }
+            hasRotatedThisSwipe = false;
+        });
+
+        function handleTouch(touch) {
+            const dx = touch.clientX - startX;
+            const dy = touch.clientY - startY;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            const limit = 35;
+
+            const angle = Math.atan2(dy, dx);
+            const clampedDist = Math.min(distance, limit);
+
+            const kx = Math.cos(angle) * clampedDist;
+            const ky = Math.sin(angle) * clampedDist;
+            knob.style.transform = `translate(calc(-50% + ${kx}px), calc(-50% + ${ky}px))`;
+
+            const deadzone = 15;
+
+            // 이동 조작 (좌측)
+            if (!isRotation) {
+                if (distance > deadzone) {
+                    const absX = Math.abs(dx);
+                    const absY = Math.abs(dy);
+                    let targetDx = 0, targetDy = 0;
+
+                    if (absX > absY) {
+                        targetDx = dx > 0 ? 1 : -1;
+                    } else {
+                        targetDy = dy > 0 ? 1 : -1;
+                    }
+
+                    if (!moveTimer || lastMoveDir.dx !== targetDx || lastMoveDir.dy !== targetDy) {
+                        if (moveTimer) clearInterval(moveTimer);
+                        
+                        lastMoveDir = { dx: targetDx, dy: targetDy };
+                        moveBlockXY(targetDx, targetDy);
+
+                        moveTimer = setInterval(() => {
+                            moveBlockXY(lastMoveDir.dx, lastMoveDir.dy);
+                        }, 160);
+                    }
+                } else {
+                    if (moveTimer) {
+                        clearInterval(moveTimer);
+                        moveTimer = null;
+                    }
+                }
+            } 
+            // 3D 회전 조작 (우측) [1, 2]
+            else {
+                if (distance > 22) {
+                    if (!hasRotatedThisSwipe) {
+                        const absX = Math.abs(dx);
+                        const absY = Math.abs(dy);
+
+                        if (absX > absY) {
+                            if (dx > 0) rotateY(true);  // 우 (Yaw) [1, 2]
+                            else rotateY(false);        // 좌 (Yaw) [1, 2]
+                        } else {
+                            if (dy < 0) rotateX(true);  // 위 (Pitch) [1, 2]
+                            else rotateX(false);        // 아래 (Pitch) [1, 2]
+                        }
+                        hasRotatedThisSwipe = true;
+                    }
+                } else {
+                    if (distance < 8) {
+                        hasRotatedThisSwipe = false;
+                    }
+                }
+            }
+        }
+    }
+
+    initJoystick('joystick-left', 'knob-left', false);
+    initJoystick('joystick-right', 'knob-right', true);
+
+    document.getElementById('btn-drop').addEventListener('click', () => {
+        if (gameState === 'playing') hardDrop();
+    });
+
+    // 전처리 초기 가이드 레이아웃 연산 탑재 후 메인 루프 가동
+    recalculateLayout();
+    requestAnimationFrame(update);
+</script>
+</body>
+</html>
