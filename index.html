@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>3D Perspective Tetris - Ultimate Edition</title>
+    <title>3D Perspective Tetris - Pro Controller</title>
     <style>
         :root {
             --bg-color: #090d16;
@@ -104,13 +104,13 @@
             max-height: 100%;
         }
 
-        /* 3D 가상 조작계 균형 조정 */
+        /* [수정 완료] 인체공학적 조작 가상 패드 레이아웃 */
         #gamepad-area {
             width: 100%;
             display: flex;
             justify-content: space-between;
             align-items: flex-end;
-            padding: 5px;
+            padding: 0 5px;
             margin-top: 5px;
         }
 
@@ -129,7 +129,7 @@
             text-transform: uppercase;
         }
 
-        /* 입체 십자키 패드 스타일링 */
+        /* 입체 십자키 패드 */
         .dpad {
             position: relative;
             width: 112px;
@@ -175,73 +175,52 @@
         .dpad-left { grid-column: 1; grid-row: 2; border-radius: 8px 0 0 8px; }
         .dpad-left::before { width: 14px; height: 4px; left: 6px; }
 
-        .dpad-center { grid-column: 2; grid-row: 2; background: #1e293b; box-shadow: none; cursor: default; }
+        /* [수정 완료] 십자키 정중앙 스페이서를 SOFT DROP 핫키 단추로 활용 */
+        .dpad-center { 
+            grid-column: 2; 
+            grid-row: 2; 
+            background: #1e293b; 
+            box-shadow: none; 
+            cursor: pointer;
+            font-size: 0.65rem;
+            font-weight: 900;
+            color: var(--accent-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-transform: uppercase;
+        }
+        .dpad-center:active {
+            background: #334155;
+        }
 
         .dpad-right { grid-column: 3; grid-row: 2; border-radius: 0 8px 8px 0; }
-        .dpad-right::before { width: 16px; height: 4px; right: 6px; }
+        .dpad-right::before { width: 14px; height: 4px; right: 6px; }
 
         .dpad-down { grid-column: 2; grid-row: 3; border-radius: 0 0 8px 8px; }
         .dpad-down::before { width: 4px; height: 14px; bottom: 6px; }
 
-        /* Z축 원형 숄더 버튼 */
-        .shoulder-container {
-            display: flex;
-            gap: 12px;
-            margin-bottom: 5px;
-        }
-
-        .shoulder-btn {
-            background: #312e81;
-            color: #c084fc;
-            border: 1px solid #4f46e5;
-            padding: 6px 12px;
-            font-size: 0.7rem;
+        /* [수정 완료] 입체적 아케이드 감각의 신규 HARD DROP 버튼 */
+        #btn-hard-drop {
+            width: 100%;
+            padding: 13px 0;
+            background: linear-gradient(135deg, #0e7490, #0891b2);
+            color: #ffffff;
+            border: 1px solid #22d3ee;
+            font-size: 1.1rem;
             font-weight: 900;
-            border-radius: 16px 16px 6px 6px;
-            cursor: pointer;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
-            text-align: center;
-        }
-
-        .shoulder-btn:active {
-            background: #4338ca;
-            transform: translateY(1px);
-        }
-
-        /* 중앙 2단 레이아웃 */
-        .center-control {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            align-self: center;
-            margin-bottom: 5px;
-        }
-
-        .btn-action {
-            width: 100px;
-            padding: 10px 8px;
+            letter-spacing: 2px;
             border-radius: 12px;
-            font-weight: bold;
-            font-size: 0.75rem;
             cursor: pointer;
-            color: #fff;
-            text-align: center;
-            box-shadow: 0 4px 8px rgba(0,0,0,0.4);
-            transition: transform(0.05s);
-            border: none;
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.4);
+            touch-action: none;
+            transition: all 0.05s ease;
         }
 
-        .btn-soft {
-            background: linear-gradient(135deg, #0284c7, #0369a1);
-            border: 1px solid #38bdf8;
+        #btn-hard-drop:active {
+            background: #155e75;
+            transform: scale(0.98);
         }
-        .btn-soft:active { background: #075985; transform: scale(0.95); }
-
-        .btn-hard {
-            background: linear-gradient(135deg, #1d4ed8, #1e40af);
-            border: 1px solid #60a5fa;
-        }
-        .btn-hard:active { background: #172554; transform: scale(0.95); }
 
         /* 시작화면 */
         #start-screen {
@@ -439,33 +418,80 @@
             <div class="dpad" id="joystick-left">
                 <div class="dpad-btn dpad-up" id="btn-m-up"></div>
                 <div class="dpad-btn dpad-left" id="btn-m-left"></div>
-                <div class="dpad-center"></div>
+                <!-- 중간 영역을 SOFT DROP 단축 버튼으로 영리하게 매핑 -->
+                <div class="dpad-btn dpad-center" id="btn-m-center">SOFT</div>
                 <div class="dpad-btn dpad-right" id="btn-m-right"></div>
                 <div class="dpad-btn dpad-down" id="btn-m-down"></div>
             </div>
         </div>
 
-        <!-- 중앙: Soft & Hard Drop 2단 세로 버튼 -->
-        <div class="center-control">
-            <button class="btn-action btn-soft" id="btn-soft-drop">SOFT DROP</button>
-            <button class="btn-action btn-hard" id="btn-hard-drop">HARD DROP</button>
+        <!-- [수정 완료] 우측: 3-Way 회전 컨트롤러 수평 패널 (CCW / SWIPE / CW 구조) -->
+        <div class="control-block" style="flex-grow: 1; max-width: 250px; margin-left: 15px;">
+            <span class="pad-title" style="color: var(--accent-rotate); margin-bottom: 5px;">회전 (ROTATE)</span>
+            <div id="rotate-panel-container" style="
+                display: flex;
+                width: 100%;
+                height: 112px;
+                background: #1e293b;
+                border-radius: 20px;
+                box-shadow: 
+                    inset 0 -4px 6px rgba(0,0,0,0.6), 
+                    inset 0 4px 6px rgba(255,255,255,0.1),
+                    0 10px 15px -3px rgba(0,0,0,0.5);
+                overflow: hidden;
+                border: 2px solid #0f172a;
+            ">
+                <!-- 좌측 보라색 반시계 회전 단추 (Roll CCW) -->
+                <div class="dpad-btn" id="btn-r-ccw" style="
+                    width: 45px;
+                    background: linear-gradient(135deg, #701a75, #4a044e);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    cursor: pointer;
+                    font-size: 1.1rem;
+                    font-weight: bold;
+                    color: #f5f3ff;
+                    box-shadow: inset -2px 0 5px rgba(0,0,0,0.4);
+                ">↺</div>
+                
+                <!-- 가운데 터치/드래그 전용 스와이프 패드 (Pitch, Yaw 회전 전담) -->
+                <div id="swipe-pad" style="
+                    flex-grow: 1;
+                    background: #334155;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    cursor: grab;
+                    position: relative;
+                    touch-action: none;
+                    box-shadow: inset 0 2px 3px rgba(255,255,255,0.05);
+                ">
+                    <span style="font-size: 0.95rem; font-weight: 900; letter-spacing: 2px; color: #f1f5f9;">SWIPE</span>
+                    <span style="font-size: 0.55rem; color: #94a3b8; margin-top: 4px; letter-spacing: 0.5px;">상하/좌우 회전</span>
+                </div>
+                
+                <!-- 우측 보라색 시계 회전 단추 (Roll CW) -->
+                <div class="dpad-btn" id="btn-r-cw" style="
+                    width: 45px;
+                    background: linear-gradient(135deg, #701a75, #4a044e);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    cursor: pointer;
+                    font-size: 1.1rem;
+                    font-weight: bold;
+                    color: #f5f3ff;
+                    box-shadow: inset 2px 0 5px rgba(0,0,0,0.4);
+                ">↻</div>
+            </div>
         </div>
+    </div>
 
-        <!-- 우측: 3D 회전 십자키 + Z축 숄더 버튼 -->
-        <div class="control-block">
-            <div class="shoulder-container">
-                <button class="shoulder-btn" id="btn-r-ccw">↺ ROLL</button>
-                <button class="shoulder-btn" id="btn-r-cw">ROLL ↻</button>
-            </div>
-            <span class="pad-title" style="color: var(--accent-rotate);">회전 (ROTATE)</span>
-            <div class="dpad" id="joystick-right">
-                <div class="dpad-btn dpad-up" id="btn-r-up"></div>
-                <div class="dpad-btn dpad-left" id="btn-r-left"></div>
-                <div class="dpad-center"></div>
-                <div class="dpad-btn dpad-right" id="btn-r-right"></div>
-                <div class="dpad-btn dpad-down" id="btn-r-down"></div>
-            </div>
-        </div>
+    <!-- [수정 완료] 하단 전체 가로폭 하드 드롭 단추 영역 -->
+    <div style="width: 100%; padding: 0 5px; margin-top: 10px;">
+        <button id="btn-hard-drop">HARD DROP</button>
     </div>
 </div>
 
@@ -699,6 +725,7 @@
         return false;
     }
 
+    // 1) Yaw (Y축 회전) [1, 2]
     function rotateY(clockwise) {
         if (gameState !== 'playing') return;
         const rotated = activeBlock.shape.map(([dx, dy, dz]) => {
@@ -711,6 +738,7 @@
         });
     }
 
+    // 2) Pitch (X축 회전) [1, 2]
     function rotateX(up) {
         if (gameState !== 'playing') return;
         const rotated = activeBlock.shape.map(([dx, dy, dz]) => {
@@ -723,6 +751,7 @@
         });
     }
 
+    // 3) Roll (Z축 회전) [1, 2]
     function rotateZ(clockwise) {
         if (gameState !== 'playing') return;
         const rotated = activeBlock.shape.map(([dx, dy, dz]) => {
@@ -870,7 +899,7 @@
         const p111 = project(x1, y1, z1);
 
         function drawFace(pA, pB, pC, pD, baseColor, strokeColor, shadowAlpha) {
-            // [수정 완료] 3D 와인딩 순서 기반 기하학적 뒷면 제거(Back-face Culling) 공식 탑재 [6]
+            // 3D 와인딩 순서 기반 기하학적 뒷면 제거(Back-face Culling) 공식 탑재 [6]
             const val = (pB.x - pA.x) * (pD.y - pA.y) - (pB.y - pA.y) * (pD.x - pA.x);
             if (val <= 0) {
                 return; // 카메라를 등지고 있는 면은 연산 및 드로잉을 원천 생략 [6]
@@ -913,7 +942,7 @@
             strokeCol = isOpaqueMode ? color : color.replace('1)', '0.2)'); 
         }
 
-        // [수정 완료] 3D 빛 굴절 명암 분기
+        // 3D 빛 굴절 명암 분기
         let shadowB, shadowS, shadowTB;
         if (isOpaqueMode) {
             shadowB = 0.52;   // 후방면
@@ -930,7 +959,6 @@
         let alphaTopBottom = isOpaqueMode ? '1)' : (isFalling ? '0.04)' : '0.2)');
         let alphaFront = isOpaqueMode ? '1)' : (isFalling ? '0.12)' : '0.5)');
 
-        // [수정 완료] 모든 면이 항상 외부 3D 좌표를 바라보도록 기하학 정합 연산 순서 최종 배치 완료
         if (faces.back)   drawFace(p101, p001, p011, p111, baseCol.replace('1)', alphaBack), strokeCol, shadowB); 
         if (faces.left)   drawFace(p001, p000, p010, p011, baseCol.replace('1)', alphaSide), strokeCol, shadowS); 
         if (faces.right)  drawFace(p111, p110, p100, p101, baseCol.replace('1)', alphaSide), strokeCol, shadowS); 
@@ -1013,7 +1041,6 @@
                             back: z === gridD - 1 || grid[z + 1][y][x] === null
                         };
 
-                        // [수정 완료] 동일 Z평면 내 X/Y 소팅을 위해 카메라와의 3D 입체 거리 연계 
                         const cx_world = x - halfW + 0.5;
                         const cy_world = y - halfH + 0.5;
                         const cz_world = z + 0.4;
@@ -1028,7 +1055,7 @@
                             x: x,
                             y: y,
                             z: z,
-                            distSq: distSq, // 3D 물리 거리 할당
+                            distSq: distSq, 
                             color: grid[z][y][x],
                             isFalling: false,
                             faces: faces
@@ -1070,7 +1097,6 @@
                 const wy = activeBlock.y + ry;
                 const wz = activeBlock.z + rz;
 
-                // [수정 완료] 소수점 회전 보간 상태에서도 완벽하게 카메라 거리 매칭
                 const cx_world = wx - halfW + 0.5;
                 const cy_world = wy - halfH + 0.5;
                 const cz_world = wz + 0.4;
@@ -1085,7 +1111,7 @@
                     x: wx,
                     y: wy,
                     z: wz,
-                    distSq: distSq, // 동적 회전 부동소수점 대응 거리 할당
+                    distSq: distSq, 
                     color: '',
                     isFalling: true,
                     faces: faces
@@ -1093,7 +1119,6 @@
             }
         }
 
-        // [수정 완료] 이제 Z깊이 뿐만 아니라 좌/우/상/하의 원근 깊이까지 통합 정렬하는 3D 물리 거리 정렬 수행 (좌상부 어긋남 영구 해결)
         renderQueue.sort((a, b) => b.distSq - a.distSq);
 
         for (let item of renderQueue) {
@@ -1146,24 +1171,99 @@
         requestAnimationFrame(update);
     }
 
+    // ----------------- [수정 완료] 우측 스와이프 전용 터치 & 드래그 엔진 -----------------
+
+    const swipePad = document.getElementById('swipe-pad');
+    let swipeStartX = 0;
+    let swipeStartY = 0;
+    let swipeActive = false;
+    let swipeTriggered = false;
+    const SWIPE_THRESHOLD = 30; // 30px 스와이프 감지 기준
+
+    // 모바일 터치 핸들러 등록
+    swipePad.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        const touch = e.touches[0];
+        swipeStartX = touch.clientX;
+        swipeStartY = touch.clientY;
+        swipeActive = true;
+        swipeTriggered = false;
+        swipePad.style.cursor = 'grabbing';
+    }, { passive: false });
+
+    swipePad.addEventListener('touchmove', (e) => {
+        if (!swipeActive || swipeTriggered) return;
+        e.preventDefault();
+        const touch = e.touches[0];
+        handleSwipeMove(touch.clientX, touch.clientY);
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => {
+        swipeActive = false;
+        swipeTriggered = false;
+        swipePad.style.cursor = 'grab';
+    });
+
+    // 데스크톱 마우스 드래그 핸들러 (PC 테스트 및 PWA 예외 완벽 지원)
+    swipePad.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        swipeStartX = e.clientX;
+        swipeStartY = e.clientY;
+        swipeActive = true;
+        swipeTriggered = false;
+        swipePad.style.cursor = 'grabbing';
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (!swipeActive || swipeTriggered) return;
+        handleSwipeMove(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('mouseup', () => {
+        swipeActive = false;
+        swipeTriggered = false;
+        swipePad.style.cursor = 'grab';
+    });
+
+    function handleSwipeMove(currentX, currentY) {
+        const dx = currentX - swipeStartX;
+        const dy = currentY - swipeStartY;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+
+        if (dist > SWIPE_THRESHOLD) {
+            const absX = Math.abs(dx);
+            const absY = Math.abs(dy);
+
+            if (absX > absY) {
+                // 좌우 드래그 스와이프 -> Y축 회전 (Yaw) [1, 2]
+                if (dx > 0) rotateY(true);  // 우향
+                else rotateY(false);        // 좌향
+            } else {
+                // 상하 드래그 스와이프 -> X축 회전 (Pitch) [1, 2]
+                if (dy > 0) rotateX(false); // 하향
+                else rotateX(true);         // 상향
+            }
+            swipeTriggered = true; // 단발 스냅 가동
+        }
+    }
+
     // ----------------- 크로스 플랫폼 통합 가상 버튼 매핑 -----------------
 
+    // [이동 패드 버튼 이벤트 바인딩]
     bindButton(document.getElementById('btn-m-up'),    () => moveBlockXY(0, -1));
     bindButton(document.getElementById('btn-m-left'),  () => moveBlockXY(-1, 0));
     bindButton(document.getElementById('btn-m-right'), () => moveBlockXY(1, 0));
     bindButton(document.getElementById('btn-m-down'),  () => moveBlockXY(0, 1));
+    bindButton(document.getElementById('btn-m-center'),() => softDropZ()); // [수정 완료] D-pad 센터를 SOFT DROP에 할당
 
-    bindButton(document.getElementById('btn-r-up'),    () => rotateX(true));   
-    bindButton(document.getElementById('btn-r-down'),  () => rotateX(false));  
-    bindButton(document.getElementById('btn-r-left'),  () => rotateY(false));  
-    bindButton(document.getElementById('btn-r-right'), () => rotateY(true));   
+    // [Z축 원형 회전 보조 숄더 버튼 바인딩] (Roll 회전) [1, 2]
+    bindButton(document.getElementById('btn-r-ccw'),   () => rotateZ(false)); // CCW 반시계
+    bindButton(document.getElementById('btn-r-cw'),    () => rotateZ(true));  // CW 시계
 
-    bindButton(document.getElementById('btn-r-ccw'),   () => rotateZ(false)); 
-    bindButton(document.getElementById('btn-r-cw'),    () => rotateZ(true));  
-
-    bindButton(document.getElementById('btn-soft-drop'), () => softDropZ());
+    // [하단 풀와이드 하드드롭 버튼 바인딩]
     bindButton(document.getElementById('btn-hard-drop'), () => hardDrop());
 
+    // [메뉴 설정 연동 바인딩]
     bindButton(document.getElementById('mob-start-beginner'), () => selectDifficulty('beginner'));
     bindButton(document.getElementById('mob-start-normal'),   () => selectDifficulty('normal'));
     bindButton(document.getElementById('mob-restart-btn'),     () => goToStartScreen());
